@@ -1,80 +1,78 @@
-
 import os
+import time
+
 os.environ["TRANSFORMERS_VERBOSITY"] = "error"
 
 import streamlit as st
 from dotenv import load_dotenv
 from rag_chain import build_chain
 
-load_dotenv()
+# --------------------------------------------------
+# PAGE CONFIG
+# --------------------------------------------------
 
 st.set_page_config(
-    page_title="Telecom AI Assistant",
+    page_title="Telecom AI Command Center",
     page_icon="📡",
     layout="wide",
 )
-# UI
+
+# --------------------------------------------------
+# CUSTOM CSS
+# --------------------------------------------------
+
 st.markdown("""
 <style>
 
-/* Main background */
-.stApp {
-    background: linear-gradient(135deg, #0f172a, #111827);
+#MainMenu {
+    visibility: hidden;
 }
 
-/* Main title */
-.main-title {
-    text-align: center;
-    font-size: 3rem;
-    font-weight: 800;
-    color: white;
-    margin-bottom: 0.2rem;
+footer {
+    visibility: hidden;
 }
 
-.subtitle {
-    text-align: center;
-    color: #cbd5e1;
-    margin-bottom: 2rem;
+header {
+    visibility: hidden;
 }
 
-/* Sidebar */
-section[data-testid="stSidebar"] {
-    background-color: #111827;
+.main {
+    background-color: #0B1220;
 }
 
-/* Cards */
-.metric-card {
-    background-color: #1e293b;
-    padding: 15px;
-    border-radius: 15px;
-    text-align: center;
-    color: white;
-    margin-bottom: 10px;
-    border: 1px solid #334155;
+.block-container {
+    padding-top: 2rem;
 }
 
-/* Chat container */
-.chat-container {
+.hero {
+    padding: 28px;
     border-radius: 20px;
+    background: linear-gradient(135deg,#0ea5e9,#2563eb);
+    color: white;
+    margin-bottom: 25px;
 }
 
-/* Buttons */
-.stButton > button {
+.stButton button {
+    width: 100%;
     border-radius: 12px;
-    border: none;
-    padding: 10px;
-    font-weight: 600;
 }
 
-/* Footer */
-.footer {
-    text-align: center;
-    color: #94a3b8;
-    margin-top: 30px;
-    font-size: 0.9rem;
+div[data-testid="stChatMessage"] {
+    border-radius: 14px;
 }
+
 </style>
 """, unsafe_allow_html=True)
+
+# --------------------------------------------------
+# LOAD ENV
+# --------------------------------------------------
+
+load_dotenv()
+
+# --------------------------------------------------
+# SAMPLE QUESTIONS
+# --------------------------------------------------
 
 SAMPLE_QUESTIONS = [
     "Why is my mobile internet so slow?",
@@ -84,12 +82,20 @@ SAMPLE_QUESTIONS = [
     "My phone shows SIM not detected after a restart",
     "How do I enable Wi-Fi calling?",
     "I was charged for roaming but had a bundle active",
-    "How do I unlock my phone for another network?"
+    "How do I unlock my phone for another network?",
 ]
+
+# --------------------------------------------------
+# CHAIN
+# --------------------------------------------------
 
 @st.cache_resource
 def get_chain():
     return build_chain()
+
+# --------------------------------------------------
+# SESSION STATE
+# --------------------------------------------------
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
@@ -97,61 +103,99 @@ if "messages" not in st.session_state:
 if "pending_question" not in st.session_state:
     st.session_state.pending_question = None
 
-# SIDEBAR 
+# --------------------------------------------------
+# SIDEBAR
+# --------------------------------------------------
+
 with st.sidebar:
 
-    st.markdown("## 📡 Telecom AI")
-    st.caption("Powered by RAG + Groq")
+    try:
+        st.image("assets/images.png", width=140)
+    except:
+        pass
+
+    st.title("📡 Telecom AI")
+    st.caption("AI Command Center")
 
     st.divider()
 
-    st.markdown("""
-    <div class="metric-card">
-        <h3>81</h3>
-        <p>Total Knowledge Chunks</p>
-    </div>
-    """, unsafe_allow_html=True)
-
-    st.markdown("### Quick Questions")
+    st.subheader("Quick Questions")
 
     for q in SAMPLE_QUESTIONS:
-        if st.button(q, use_container_width=True):
+        if st.button(q):
             st.session_state.pending_question = q
 
     st.divider()
 
-    if st.button("🗑 Clear Chat", use_container_width=True):
+    if st.button("🗑️ Clear Conversation"):
         st.session_state.messages = []
         st.rerun()
 
-#  HEADER 
-st.markdown(
-    '<div class="main-title">🤖 Telecom Customer Care Assistant</div>',
-    unsafe_allow_html=True
-)
+    st.divider()
 
-st.markdown(
-    '<div class="subtitle">Instant support for billing, SIM, roaming, calls, internet and account issues</div>',
-    unsafe_allow_html=True
-)
+    st.markdown(
+        """
+        <a href="https://github.com/Akash-Jitu/Telecom-AI-Command-Center"
+           target="_blank">
+            <button style="
+                width:100%;
+                padding:10px;
+                border-radius:10px;
+                cursor:pointer;
+            ">
+                ⭐ View GitHub Repository
+            </button>
+        </a>
+        """,
+        unsafe_allow_html=True
+    )
 
-# CHAT HISTORY 
+# --------------------------------------------------
+# HERO SECTION
+# --------------------------------------------------
+
+st.markdown("""
+<div class="hero">
+<h1>📡 Telecom AI Command Center</h1>
+<p>
+RAG-powered Telecom Support Assistant using
+LangChain, ChromaDB, Hugging Face Embeddings and Groq.
+</p>
+</div>
+""", unsafe_allow_html=True)
+
+# --------------------------------------------------
+# CHAT HISTORY
+# --------------------------------------------------
+
 for msg in st.session_state.messages:
+
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
 
-# INPUT 
-question = st.chat_input("Ask your query or select a quick question...")
+# --------------------------------------------------
+# INPUT
+# --------------------------------------------------
+
+question = st.chat_input(
+    "Describe your telecom issue..."
+)
 
 if st.session_state.pending_question:
     question = st.session_state.pending_question
     st.session_state.pending_question = None
 
-#  PROCESS 
+# --------------------------------------------------
+# PROCESS QUESTION
+# --------------------------------------------------
+
 if question:
 
     st.session_state.messages.append(
-        {"role": "user", "content": question}
+        {
+            "role": "user",
+            "content": question
+        }
     )
 
     with st.chat_message("user"):
@@ -159,21 +203,26 @@ if question:
 
     with st.chat_message("assistant"):
 
-        with st.spinner("Searching knowledge base..."):
-            chain = get_chain()
-            response = st.write_stream(chain.stream(question))
+        start_time = time.time()
+
+        chain = get_chain()
+
+        response = st.write_stream(
+            chain.stream(question)
+        )
+
+        elapsed = round(
+            time.time() - start_time,
+            2
+        )
+
+        st.caption(
+            f"⚡ Response generated in {elapsed} seconds"
+        )
 
     st.session_state.messages.append(
-        {"role": "assistant", "content": response}
+        {
+            "role": "assistant",
+            "content": response
+        }
     )
-
-#  FOOTER 
-st.markdown(
-    """
-    <div class="footer">
-        Built with Streamlit • LangChain • ChromaDB • Groq
-    </div>
-    """,
-    unsafe_allow_html=True
-)
-
